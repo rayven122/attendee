@@ -31,6 +31,7 @@ class S3FileUploader:
         self.bucket = bucket
         self.filename = filename
         self._upload_thread = None
+        self._upload_error = None
 
     def upload_file(self, file_path: str, callback=None):
         """Start an asynchronous upload of a file to S3.
@@ -39,6 +40,7 @@ class S3FileUploader:
             file_path (str): Path to the local file to upload
             callback (callable, optional): Function to call when upload completes
         """
+        self._upload_error = None
         self._upload_thread = threading.Thread(target=self._upload_worker, args=(file_path, callback), daemon=True)
         self._upload_thread.start()
 
@@ -63,6 +65,7 @@ class S3FileUploader:
                 callback(True)
 
         except Exception as e:
+            self._upload_error = e
             logger.error(f"Upload error: {e}")
             if callback:
                 callback(False)
@@ -71,6 +74,8 @@ class S3FileUploader:
         """Wait for the current upload to complete."""
         if self._upload_thread and self._upload_thread.is_alive():
             self._upload_thread.join()
+        if self._upload_error is not None:
+            raise RuntimeError("Recording upload failed") from self._upload_error
 
     def delete_file(self, file_path: str):
         """Delete a file from the local filesystem."""

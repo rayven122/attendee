@@ -45,6 +45,7 @@ class AzureFileUploader:
         self.blob_client: BlobClient = service_client.get_blob_client(container=container, blob=filename)
 
         self._upload_thread = None
+        self._upload_error = None
 
     def upload_file(self, file_path: str, callback=None):
         """Start an asynchronous upload of a file to Azure Blob Storage.
@@ -53,6 +54,7 @@ class AzureFileUploader:
             file_path (str): Path to the local file to upload.
             callback (callable, optional): Function to call when upload completes; receives True/False.
         """
+        self._upload_error = None
         self._upload_thread = threading.Thread(target=self._upload_worker, args=(file_path, callback), daemon=True)
         self._upload_thread.start()
 
@@ -75,6 +77,7 @@ class AzureFileUploader:
                 callback(True)
 
         except Exception as e:
+            self._upload_error = e
             logger.error(f"Upload error: {e}")
             if callback:
                 callback(False)
@@ -83,6 +86,8 @@ class AzureFileUploader:
         """Wait for the current upload to complete."""
         if self._upload_thread and self._upload_thread.is_alive():
             self._upload_thread.join()
+        if self._upload_error is not None:
+            raise RuntimeError("Recording upload failed") from self._upload_error
 
     def delete_file(self, file_path: str):
         """Delete a file from the local filesystem (same behavior as the S3 version)."""
