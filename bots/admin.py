@@ -6,6 +6,7 @@ from django.contrib import admin
 from django.db import models
 from django.db.models import Case, Count, ExpressionWrapper, F, FloatField, When
 from django.db.models.functions import Extract
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
@@ -486,7 +487,7 @@ class CalendarEventAdmin(admin.ModelAdmin):
     def bots_count(self, obj):
         count = obj.bots.count()
         if count > 0:
-            return format_html('<a href="/admin/bots/bot/?calendar_event__id__exact={}">{} bots</a>', obj.id, count)
+            return format_html('<a href="{}?calendar_event__id__exact={}">{} bots</a>', reverse("admin:bots_bot_changelist"), obj.id, count)
         return "0"
 
     bots_count.short_description = "Associated Bots"

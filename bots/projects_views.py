@@ -264,7 +264,7 @@ class ProjectDashboardView(LoginRequiredMixin, ProjectUrlContextMixin, View):
         try:
             project = get_project_for_user(user=request.user, project_object_id=object_id)
         except:
-            return redirect("/")
+            return redirect("home")
 
         # Quick start guide status checks
         zoom_credentials = project.zoom_oauth_apps.exists() or Credentials.objects.filter(project=project, credential_type=Credentials.CredentialTypes.ZOOM_OAUTH).exists()
