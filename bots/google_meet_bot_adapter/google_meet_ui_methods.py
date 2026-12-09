@@ -17,7 +17,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-from bots.bot_sso_utils import GOOGLE_MEET_SIGN_IN_SESSION_COOKIE_NAME, get_google_meet_set_cookie_url, get_google_meet_sign_in_session_cookie_cdp_params
+from bots.bot_sso_utils import GOOGLE_MEET_SIGN_IN_SESSION_COOKIE_NAME, get_google_meet_set_cookie_url, get_google_meet_sign_in_session_cookie_cdp_params, google_meet_sso_host
 from bots.google_meet_bot_adapter.okta_authenticator import OktaAuthenticator, OktaSessionError
 from bots.models import RecordingViews
 from bots.utils import mask_url_query_param_values
@@ -1013,7 +1013,7 @@ class GoogleMeetUIMethods:
         except Exception:
             pass
 
-        if redirect_url_from_google_host != settings.SITE_DOMAIN:
+        if redirect_url_from_google_host != google_meet_sso_host():
             logger.error(f"Redirect url's host is not SITE_DOMAIN. Redirect url: {redirect_url_from_google}. Redirect url's host: {redirect_url_from_google_host}. SITE_DOMAIN: {settings.SITE_DOMAIN}")
             raise UiLoginAttemptFailedException("Redirect url's host is not SITE_DOMAIN", "safe_navigate_to_gmail_domain_url")
 

@@ -8,6 +8,7 @@ from bots.google_meet_bot_adapter.google_meet_ui_methods import (
     GoogleMeetUIMethods,
 )
 from bots.web_bot_adapter import WebBotAdapter
+from bots.bot_sso_utils import google_meet_sso_host
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +118,7 @@ class GoogleMeetBotAdapter(WebBotAdapter, GoogleMeetUIMethods):
     def subclass_specific_domain_allowlist(self):
         domain_allowlist = self.navigation_config_domain_allowlist()
         domain_allowlist.append(settings.SITE_DOMAIN)
+        domain_allowlist.append(google_meet_sso_host())
 
         if settings.INTERNAL_SITE_DOMAIN:
             domain_allowlist.append(settings.INTERNAL_SITE_DOMAIN)
