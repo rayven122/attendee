@@ -5,7 +5,7 @@ import logging
 import uuid
 import zlib
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import redis
 from django.conf import settings
@@ -28,9 +28,24 @@ logger = logging.getLogger(__name__)
 GOOGLE_MEET_SIGN_IN_SESSION_COOKIE_NAME = "google_meet_sign_in_session_id"
 
 
+def google_meet_sso_url(path):
+    base = settings.GOOGLE_MEET_SSO_BASE_URL
+    if not base:
+        return build_internal_site_url(path)
+    parsed = urlsplit(base)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("GOOGLE_MEET_SSO_BASE_URL must be an HTTPS base URL without credentials, query or fragment")
+    return f"{base.rstrip('/')}/{path.lstrip('/')}"
+
+
+def google_meet_sso_host():
+    base = settings.GOOGLE_MEET_SSO_BASE_URL
+    return urlsplit(base).hostname if base else settings.SITE_DOMAIN
+
+
 def get_google_meet_set_cookie_url(session_id):
     # Use build_internal_site_url so that if we have an internal site domain set, we use it.
-    base_url = build_internal_site_url(reverse("bot_sso:google_meet_set_cookie"))
+    base_url = google_meet_sso_url(reverse("bot_sso:google_meet_set_cookie"))
     query_params = urlencode({"session_id": session_id})
     google_meet_set_cookie_url = f"{base_url}?{query_params}"
     return google_meet_set_cookie_url
@@ -44,7 +59,7 @@ def get_google_meet_sign_in_session_cookie_cdp_params(session_id):
     return {
         "name": GOOGLE_MEET_SIGN_IN_SESSION_COOKIE_NAME,
         "value": session_id,
-        "url": build_internal_site_url("/"),
+        "url": google_meet_sso_url("/"),
         "path": "/",
         "secure": settings.USE_SECURE_COOKIE_FOR_SIGNED_IN_GOOGLE_MEET_BOTS,
         "httpOnly": True,
