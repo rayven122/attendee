@@ -1251,19 +1251,25 @@ class GoogleMeetUIMethods:
         else:
             self.navigate_to_gmail_domain_url()
 
-        # Wait for cookies indicating that we have logged in successfully
+        # A canary may allow a person time to complete Google's verification in
+        # this same browser. The default preserves the existing 30 second wait.
+        wait_seconds = int(os.getenv("GOOGLE_MEET_INTERACTIVE_LOGIN_WAIT_SECONDS", "30"))
         start_waiting_at = time.time()
         while not self.has_google_cookies_that_indicate_logged_in(self.driver):
             time.sleep(1)
             logger.info(f"Waiting for cookies indicating that we have logged in successfully. Current URL: {self.driver.current_url}")
-            if time.time() - start_waiting_at > 30:
-                # We'll raise an exception if it's not logged in after 30 seconds
-                logger.warning(f"Login timed out, after 30 seconds, no Google auth cookies were present. Current URL: {self.driver.current_url}")
+            if time.time() - start_waiting_at > wait_seconds:
+                logger.warning("Google login did not complete within the configured wait")
                 raise UiLoginAttemptFailedException("No Google auth cookies were present", "login_to_google_meet_account")
 
         logger.info(f"After waiting, URL is {self.driver.current_url}")
 
     def has_google_cookies_that_indicate_logged_in(self, driver) -> bool:
+        # Google may set account cookies before displaying a mandatory identity
+        # confirmation. Never treat those cookies as a completed sign-in.
+        current = urlparse(driver.current_url)
+        if current.hostname == "accounts.google.com" and ("/signin/" in current.path or "/speedbump/" in current.path):
+            return False
         google_auth_cookie_names = {
             "SID",
             "HSID",
