@@ -36,7 +36,7 @@
                                     onclick="copyToClipboard()">
                                 <i class="bi bi-clipboard"></i> Copy
                             </button>
-                            <pre class="mb-0 small" style="padding-right: 70px;"><code id="apiCodeExample">curl {{ request.scheme }}://{{ request.get_host }}/api/v1/bots \
+                            <pre class="mb-0 small" style="padding-right: 70px;"><code id="apiCodeExample">curl {{ request.scheme }}://{{ request.get_host }}{{ request.META.SCRIPT_NAME }}/api/v1/bots \
   --request POST \
   --header 'Authorization: Token YOUR_API_KEY_HERE' \
   --header 'Content-Type: application/json' \
@@ -136,7 +136,7 @@
             function updateCurlCommand() {
                 const meetingUrl = meetingUrlField.value || 'https://zoom.us/j/123?pwd=456';
                 const botName = botNameField.value || 'My Bot';
-                const currentHost = window.location.origin;
+                const currentHost = window.location.origin + '{{ request.META.SCRIPT_NAME|escapejs }}';
                 
                 // Create properly formatted curl command  
                 const lines = [
