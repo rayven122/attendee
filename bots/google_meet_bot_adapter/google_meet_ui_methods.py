@@ -5,7 +5,7 @@ import os
 import random
 import subprocess
 import time
-from urllib.parse import quote, urlparse
+from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit, urlunsplit
 
 import redis
 import requests
@@ -285,8 +285,15 @@ class GoogleMeetUIMethods:
             except:
                 logger.warning("Camera button did not seem to be turned off. Retrying...")
 
+    def meeting_url_in_english(self):
+        """Keep Meet controls in the language expected by the automation."""
+        url = urlsplit(self.meeting_url)
+        query = [(key, value) for key, value in parse_qsl(url.query, keep_blank_values=True) if key != "hl"]
+        query.append(("hl", "en"))
+        return urlunsplit((url.scheme, url.netloc, url.path, urlencode(query), url.fragment))
+
     def join_now_button_selector(self):
-        return '//button[.//span[text()="Ask to join" or text()="Ask to join anyway" or text()="Join now" or text()="Join the call now" or text()="Join anyway" or text()="Join here too"]]'
+        return '//button[.//span[text()="Ask to join" or text()="Ask to join anyway" or text()="Join now" or text()="Join the call now" or text()="Join anyway" or text()="Join here too" or text()="今すぐ参加" or text()="参加をリクエスト" or text()="このまま参加"]]'
 
     def check_for_failed_logged_in_bot_attempt(self):
         if not self.google_meet_bot_login_session:
@@ -556,7 +563,7 @@ class GoogleMeetUIMethods:
 
                 if not self.google_meet_bot_login_session and not last_check_timed_out and self.find_blocked_element():
                     logger.warning("Google is blocking us at the name input step and the bot is not signed in. Reloading the meeting URL.")
-                    self.driver.get(self.meeting_url)
+                    self.driver.get(self.meeting_url_in_english())
                     continue
 
                 self.look_for_blocked_element("name_input")
@@ -1310,7 +1317,7 @@ class GoogleMeetUIMethods:
         if self.ui_interaction_mode == "humanized":
             self.position_mouse_for_humanized_interaction()
 
-        self.driver.get(self.meeting_url)
+        self.driver.get(self.meeting_url_in_english())
 
         self.driver.execute_cdp_cmd(
             "Browser.grantPermissions",
