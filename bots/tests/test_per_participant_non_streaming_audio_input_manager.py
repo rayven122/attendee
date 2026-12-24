@@ -77,3 +77,29 @@ class TestPerParticipantNonStreamingAudioInputManager(SimpleTestCase):
         self.manager.flush_utterances()
 
         self.assertEqual([utterance["flush_reason"] for utterance in self.saved], ["silence_limit", "silence_limit"])
+
+    def test_continuous_speech_is_not_split_by_default(self):
+        self.feed(amplitude=3000, seconds=60)
+
+        self.assertEqual(self.saved, [])
+
+    def test_continuous_speech_is_split_at_the_max_duration_without_losing_audio(self):
+        self.manager.MAX_DURATION_LIMIT = 15
+        self.feed(amplitude=3000, seconds=40)
+        self.manager.flush_utterances()
+
+        self.assertEqual([utterance["flush_reason"] for utterance in self.saved][:2], ["max_duration", "max_duration"])
+        self.assertEqual(sum(len(utterance["audio_data"]) for utterance in self.saved), 40 * SAMPLE_RATE * 2)
+        starts = [utterance["timestamp_ms"] for utterance in self.saved]
+        self.assertEqual(starts, sorted(set(starts)))
+
+    def test_a_short_pause_only_splits_a_long_utterance(self):
+        self.manager.PAUSE_SPLIT_AFTER = 6
+        self.manager.PAUSE_DURATION_LIMIT = 0.4
+        self.feed(amplitude=3000, seconds=2)
+        self.feed(amplitude=200, seconds=1)
+        self.assertEqual(self.saved, [])
+
+        self.feed(amplitude=3000, seconds=5)
+        self.feed(amplitude=200, seconds=1)
+        self.assertEqual([utterance["flush_reason"] for utterance in self.saved], ["pause"])

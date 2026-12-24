@@ -174,6 +174,10 @@ This document lists all supported environment variables for the Attendee applica
 | `CUSTOM_BOT_POD_SPEC_TYPES` | String | (Empty) | Comma-separated list of custom bot pod specification types. |
 | `ENFORCE_DOMAIN_ALLOWLIST_IN_CHROME` | Boolean | `false` | Enforce domain allowlist in Chrome web bot. |
 | `CHROME_TIMEZONE` | String | (None) | IANA timezone (e.g. `America/New_York`) for Chrome web bots. Set it to match the region of your egress IP. When unset, Chrome inherits the container's timezone. |
+| `NON_STREAMING_UTTERANCE_SILENCE_SECONDS` | Float | `3` | Seconds of silence that end an utterance for non-streaming transcription. Not used for Sarvam. |
+| `NON_STREAMING_UTTERANCE_MAX_SECONDS` | Float | (None) | Split an utterance once it is this long, even if the participant is still speaking. |
+| `NON_STREAMING_UTTERANCE_PAUSE_SPLIT_AFTER_SECONDS` | Float | (None) | Once an utterance is this long, split it at the next pause of `NON_STREAMING_UTTERANCE_PAUSE_SECONDS`. Both must be set. |
+| `NON_STREAMING_UTTERANCE_PAUSE_SECONDS` | Float | (None) | See `NON_STREAMING_UTTERANCE_PAUSE_SPLIT_AFTER_SECONDS`. |
 | `MASK_TRANSCRIPT_IN_LOGS` | Boolean | `false` | Mask transcript content in application logs for privacy. |
 | `ENABLE_BOT_WEBSOCKET_PORT_SELECTION_BY_OS` | Boolean | `false` | Bind the web bot websocket server to a random loopback IP (`127.x.y.z`) on the platform's fixed port, and map `localhost` to that IP in Chrome, instead of binding to `localhost` and trying the next 10 ports. Enable it when many bots share a network namespace, e.g. celery workers or `docker-compose-multi-host` with host networking. Linux only. |
 

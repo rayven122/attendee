@@ -18,7 +18,7 @@ def calculate_normalized_rms(audio_bytes):
 
 
 class PerParticipantNonStreamingAudioInputManager:
-    def __init__(self, *, save_audio_chunk_callback, get_participant_callback, sample_rate, utterance_size_limit, silence_duration_limit, should_print_diagnostic_info):
+    def __init__(self, *, save_audio_chunk_callback, get_participant_callback, sample_rate, utterance_size_limit, silence_duration_limit, should_print_diagnostic_info, max_duration_limit=None, pause_split_after=None, pause_duration_limit=None):
         self.queue = queue.Queue()
 
         self.save_audio_chunk_callback = save_audio_chunk_callback
@@ -32,6 +32,12 @@ class PerParticipantNonStreamingAudioInputManager:
 
         self.UTTERANCE_SIZE_LIMIT = utterance_size_limit
         self.SILENCE_DURATION_LIMIT = silence_duration_limit
+        # Optional limits (in seconds) that keep live transcripts from waiting for a long monologue to end.
+        # MAX_DURATION_LIMIT always splits. Once an utterance is longer than PAUSE_SPLIT_AFTER, a pause of
+        # PAUSE_DURATION_LIMIT is enough to split it, so that most splits fall between phrases instead of inside a word.
+        self.MAX_DURATION_LIMIT = max_duration_limit
+        self.PAUSE_SPLIT_AFTER = pause_split_after
+        self.PAUSE_DURATION_LIMIT = pause_duration_limit
         self.vad = webrtcvad.Vad()
 
         self.should_print_diagnostic_info = should_print_diagnostic_info
@@ -127,12 +133,20 @@ class PerParticipantNonStreamingAudioInputManager:
             should_flush = True
             reason = "buffer_full"
 
+        duration = (chunk_time - self.first_nonsilent_audio_time[speaker_id]).total_seconds()
+        if self.MAX_DURATION_LIMIT is not None and duration >= self.MAX_DURATION_LIMIT:
+            should_flush = True
+            reason = "max_duration"
+
         # Check for silence
         if audio_is_silent:
             silence_duration = (chunk_time - self.last_nonsilent_audio_time[speaker_id]).total_seconds()
             if silence_duration >= self.SILENCE_DURATION_LIMIT:
                 should_flush = True
                 reason = "silence_limit"
+            elif self.PAUSE_SPLIT_AFTER is not None and self.PAUSE_DURATION_LIMIT is not None and duration >= self.PAUSE_SPLIT_AFTER and silence_duration >= self.PAUSE_DURATION_LIMIT:
+                should_flush = True
+                reason = "pause"
         else:
             self.last_nonsilent_audio_time[speaker_id] = chunk_time
 
