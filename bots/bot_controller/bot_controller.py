@@ -998,7 +998,21 @@ class BotController:
         if self.get_recording_transcription_provider() == TranscriptionProviders.SARVAM:
             return 1  # seconds
         else:
-            return 3  # seconds
+            return self.positive_seconds_from_env("NON_STREAMING_UTTERANCE_SILENCE_SECONDS") or 3  # seconds
+
+    # An unset or invalid value must never stop a bot from recording, so fall back to None
+    def positive_seconds_from_env(self, name):
+        value = os.getenv(name)
+        if not value:
+            return None
+        try:
+            seconds = float(value)
+        except ValueError:
+            seconds = 0
+        if not 0 < seconds < float("inf"):
+            logger.warning(f"Ignoring {name} because it is not a positive number of seconds")
+            return None
+        return seconds
 
     def run(self):
         if self.run_called:
@@ -1017,6 +1031,9 @@ class BotController:
             utterance_size_limit=self.non_streaming_audio_utterance_size_limit(),
             silence_duration_limit=self.non_streaming_audio_silence_duration_limit(),
             should_print_diagnostic_info=self.should_capture_audio_chunks(),
+            max_duration_limit=self.positive_seconds_from_env("NON_STREAMING_UTTERANCE_MAX_SECONDS"),
+            pause_split_after=self.positive_seconds_from_env("NON_STREAMING_UTTERANCE_PAUSE_SPLIT_AFTER_SECONDS"),
+            pause_duration_limit=self.positive_seconds_from_env("NON_STREAMING_UTTERANCE_PAUSE_SECONDS"),
         )
 
         self.per_participant_streaming_audio_input_manager = PerParticipantStreamingAudioInputManager(
